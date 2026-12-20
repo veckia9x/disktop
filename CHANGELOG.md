@@ -8,7 +8,7 @@
 - Needs root or `sudo setcap cap_sys_rawio,cap_dac_read_search+ep` on the binary;
   disktop reports which capability is missing and prints the command.
 - smartctl is now only a fallback, also tried when the built-in reader fails on a disk.
-- New `docs/ARCHITECTURE.md`.
+- New `docs/ARCHITECTURE.md` and a step-by-step Install section in the README.
 
 ## 0.2.0
 

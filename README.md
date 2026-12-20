@@ -10,15 +10,62 @@ and without waking a sleeping HDD.
 A single static binary (Rust, musl): it doesn't depend on Python, ncurses, terminfo
 or glibc, so the same file runs on any x86_64 Linux distribution.
 
-## Build
+## Install
+
+disktop is built from source; there are no prebuilt binaries yet. The result is one
+static file that you can copy to any x86_64 Linux machine.
+
+**1. Requirements** (build machine only): `git` and [rustup](https://rustup.rs). The
+repository pins the toolchain in `rust-toolchain.toml`, so rustup downloads the right
+Rust and the musl target by itself on the first build. A distribution `cargo` without
+rustup can't add the musl target, so use rustup. No C compiler or musl package is needed.
+
+**2. Get the source and build**
 
 ```sh
+git clone https://github.com/veckia9x/disktop.git     # private repo: or `gh repo clone veckia9x/disktop`
+cd disktop
 cargo build --release --target x86_64-unknown-linux-musl
-install -m 755 target/x86_64-unknown-linux-musl/release/disktop /usr/local/bin/
 ```
 
-`rust-toolchain.toml` pins the stable toolchain with the musl target. Building for
-other architectures (e.g. `aarch64-unknown-linux-musl`) needs that target plus a
+**3. Install the binary**
+
+```sh
+sudo install -m 755 target/x86_64-unknown-linux-musl/release/disktop /usr/local/bin/
+```
+
+Without root, `install -m 755 … ~/.local/bin/` works too (make sure that directory is
+in your `PATH`).
+
+**4. Allow reading disk temperatures without `sudo`** (one time, see
+[Where the temperature comes from](#where-the-temperature-comes-from)):
+
+```sh
+sudo setcap cap_sys_rawio,cap_dac_read_search+ep /usr/local/bin/disktop
+```
+
+`setcap` comes from `libcap` (Arch, Fedora, openSUSE) or `libcap2-bin` (Debian, Ubuntu).
+Skip this step if you run `sudo disktop` instead, or if every disk has a kernel
+(hwmon) sensor, as NVMe drives do.
+
+**5. Check it**
+
+```sh
+getcap /usr/local/bin/disktop     # → cap_dac_read_search,cap_sys_rawio=ep
+disktop --once                    # one sample as text; notes about missing access go to stderr
+disktop                           # the TUI
+```
+
+If a capability is missing, disktop names it on screen and prints the exact `setcap`
+command to run.
+
+**Updating:** `git pull`, build and install again, **then run `setcap` again**:
+overwriting the file removes its capabilities.
+
+**Uninstalling:** `sudo rm /usr/local/bin/disktop`. Also delete
+`/etc/sudoers.d/disktop` if you created it for the smartctl fallback.
+
+Other architectures (e.g. `aarch64-unknown-linux-musl`) need that Rust target plus a
 cross linker.
 
 ## Usage
