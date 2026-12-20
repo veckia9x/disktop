@@ -1,0 +1,144 @@
+# disktop
+
+TUI monitor for HDDs/SSDs, htop/nvtop style: per-disk temperature, interface/link
+speed (PCIe generation and width, SATA generation, USB mode and UAS/BOT) and I/O
+(throughput, IOPS, busy %, latency, queue depth), with braille graphs.
+
+Temperature of SATA/USB disks is read by disktop itself (SG_IO), without smartmontools
+and without waking a sleeping HDD.
+
+A single static binary (Rust, musl): it doesn't depend on Python, ncurses, terminfo
+or glibc, so the same file runs on any x86_64 Linux distribution.
+
+## Build
+
+```sh
+cargo build --release --target x86_64-unknown-linux-musl
+install -m 755 target/x86_64-unknown-linux-musl/release/disktop /usr/local/bin/
+```
+
+`rust-toolchain.toml` pins the stable toolchain with the musl target. Building for
+other architectures (e.g. `aarch64-unknown-linux-musl`) needs that target plus a
+cross linker.
+
+## Usage
+
+```
+disktop [-i SECS] [-c] [--once] [--smartctl PATH]
+```
+
+| Option | |
+|---|---|
+| `-i, --interval SECS` | refresh interval, 0.25–10 s (default 1) |
+| `-c, --compact` | one line per disk |
+| `--once` | print one sample as plain text and exit (works without a terminal) |
+| `--smartctl PATH` | smartctl fallback binary, instead of searching for it |
+
+Keys: `q` quit · `+`/`-` interval · `g` I/O ↔ temperature graph · `c` compact ·
+`↑`/`↓` scroll · `s` poll SMART now.
+
+## Where the temperature comes from
+
+1. **hwmon (kernel)** — no root needed.
+   - NVMe: built in since kernel 5.5.
+   - SATA: needs the `drivetemp` module (kernel 5.6+), which most distributions
+     don't load automatically:
+     ```sh
+     sudo modprobe drivetemp
+     echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf   # keep it after reboot
+     ```
+2. **Built-in SMART reader** — for disks without a hwmon sensor (SATA without
+   `drivetemp`, most USB enclosures). disktop talks to the disk itself with SG_IO, so
+   smartmontools is **not required**:
+   - ATA disks (SATA, USB enclosures with a SAT bridge): CHECK POWER MODE first, so a
+     sleeping HDD is never spun up (it shows "standby (sleeping)"), then SMART READ
+     DATA (attributes 194/190/231) and, failing that, the SCT status.
+   - SAS disks and SCSI-only bridges: LOG SENSE temperature page.
+
+   The kernel only allows this for root or a process with `CAP_SYS_RAWIO`, and
+   `/dev/sdX` is usually `root:disk 0660`. Either run `sudo disktop`, or grant the
+   capabilities to the binary once:
+   ```sh
+   sudo setcap cap_sys_rawio,cap_dac_read_search+ep /usr/local/bin/disktop
+   ```
+   Caveats: `setcap` is in the `libcap`/`libcap2-bin` package; it doesn't work on a
+   `nosuid` mount; `cp`/`install` over the binary drops the capabilities, so repeat it
+   after every update; `cap_dac_read_search` lets the process read any file (disktop
+   only opens `/dev/sdX`). Each disk is polled every 60 s (or on `s`).
+3. **smartctl (fallback)** — used when disktop has no raw disk access, or when the
+   built-in reader fails on a disk (odd bridge). Needs **smartmontools 7.0+** (JSON
+   output) and **root**:
+   - run `sudo disktop`, or
+   - allow it without a password, e.g. with `visudo -f /etc/sudoers.d/disktop`:
+     ```
+     youruser ALL=(root) NOPASSWD: /usr/sbin/smartctl
+     ```
+     `doas -n` works too (`permit nopass youruser cmd /usr/sbin/smartctl`).
+
+   smartctl always runs with `-n standby`, so a sleeping HDD is never spun up.
+
+### When no SMART reader can be used
+
+disktop starts anyway and says why. In the TUI the reason shows on a line above the
+key bar (and in each affected disk's TEMP row); with `--once` it goes to stderr. When
+the capabilities are missing, disktop names the missing ones and prints the `setcap`
+command, even if smartctl is covering for it; other problems show per disk:
+
+| Situation | Message |
+|---|---|
+| capabilities missing, smartctl works | `built-in SMART reader off (missing cap_sys_rawio, cap_dac_read_search), using smartctl — fix: sudo setcap …` (yellow line while a disk needs it; stderr with `--once`) |
+| `cap_dac_read_search` missing only | `built-in SMART reader may fail to open disks (missing cap_dac_read_search) — fix: …` (ignore it if your user can read `/dev/sdX`, e.g. group `disk`) |
+| no capabilities/root, no smartctl | `no SMART access (not root, no CAP_SYS_RAWIO; smartctl not found): no temperature for sdb — run as root, or give disktop the capabilities from --help` |
+| capabilities but `/dev/sdX` unreadable | `cannot open /dev/sdb: Permission denied` (add `cap_dac_read_search`) |
+| `--smartctl` wrong | `--smartctl /x/smartctl: not an executable file` |
+| smartmontools < 7.0 | `smartctl 6.6 is too old, 7.0+ needed` |
+| smartctl without root or sudo rule | `smartctl needs root: sudo -n … not allowed` |
+| bridge rejects the commands | `SCSI check condition: key 0x5 …` (smartctl is tried next) |
+| device doesn't answer | `timed out after 30s` (no new read is started for it while the old one is still running) |
+
+If every disk has a hwmon sensor, a missing reader is only shown as a dimmed note.
+
+### Note on PATH
+
+Only the smartctl fallback depends on `PATH`. smartctl is usually installed in `/usr/sbin`, which some distributions (e.g. Debian,
+openSUSE) leave out of a regular user's `PATH`. disktop looks in `$PATH` first, then
+in:
+
+```
+/usr/sbin  /sbin  /usr/local/sbin  /usr/bin  /bin  /usr/local/bin  /run/current-system/sw/bin
+```
+
+If smartctl is installed anywhere else (`/opt`, a custom prefix, Homebrew…), pass
+`--smartctl PATH`. `sudo`/`doas` are found the same way, and smartctl is run through
+them by its **absolute path**, so a sudoers/doas rule must name that exact path.
+Relative entries in `$PATH` (like `.`) are ignored.
+
+## Development
+
+```sh
+cargo test                                   # parsers, formatting, graph layout
+cargo clippy --target x86_64-unknown-linux-musl
+```
+
+How it is put together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). History:
+[CHANGELOG.md](CHANGELOG.md).
+
+## Known limitations
+
+- **USB NVMe enclosures**: the built-in reader doesn't speak the vendor NVMe
+  pass-through, and smartctl is tried with auto-detection and `-d sat` only.
+  Bridges that need `-d sntjmicron`, `sntasmedia` or `sntrealtek` show "no SMART
+  temperature". Those vendor pass-through types aren't tried blindly, because sending
+  them to the wrong bridge can reset it.
+- **sudo with `requiretty`** (old RHEL/CentOS defaults): smartctl runs without a
+  controlling terminal, so that setting blocks it. Remove `requiretty` for the rule
+  or run disktop as root.
+- **Linux text console (tty)**: its fonts usually lack braille and box-drawing
+  glyphs, so graphs and borders look garbled. Use a terminal emulator, or `-c`.
+- **CJK locales**: box-drawing characters are "ambiguous width". Terminals set to
+  draw them double-width will misalign the panels.
+- **Containers**: there is no `/run/udev`, so the model falls back to sysfs and the
+  serial number may be empty. `/sys` and `/proc/diskstats` must be the host's to see
+  real disks.
+- PCIe links that lower their speed dynamically to save power can be reported as
+  degraded ("▼ max PCIe 4.0 x4") while idle.
