@@ -21,8 +21,7 @@ or glibc, so the same file runs on any x86_64 Linux distribution.
 ## Install
 
 Either download the prebuilt x86_64 binary from the
-[Releases](https://github.com/veckia9x/disktop/releases) page (the repository is private,
-so this needs access to it), or build it from source. Both give one static file that runs
+[Releases](https://github.com/veckia9x/disktop/releases) page, or build it from source. Both give one static file that runs
 on any x86_64 Linux machine.
 
 **Prebuilt binary:**
@@ -44,7 +43,7 @@ rustup can't add the musl target, so use rustup. No C compiler or musl package i
 **2. Get the source and build**
 
 ```sh
-git clone https://github.com/veckia9x/disktop.git     # private repo: or `gh repo clone veckia9x/disktop`
+git clone https://github.com/veckia9x/disktop.git
 cd disktop
 cargo build --release --target x86_64-unknown-linux-musl
 ```
