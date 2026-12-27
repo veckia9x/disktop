@@ -10,10 +10,28 @@ and without waking a sleeping HDD.
 A single static binary (Rust, musl): it doesn't depend on Python, ncurses, terminfo
 or glibc, so the same file runs on any x86_64 Linux distribution.
 
+> **AI-assisted project.** The code and the documentation in this repository were
+> written with the help of an AI assistant (Claude, by Anthropic), under human direction
+> and testing on real hardware. Review it as you would any code you didn't write
+> yourself, especially the parts that send raw commands to disks (`src/native.rs`).
+
 ## Install
 
-disktop is built from source; there are no prebuilt binaries yet. The result is one
-static file that you can copy to any x86_64 Linux machine.
+Either download the prebuilt x86_64 binary from the
+[Releases](https://github.com/veckia9x/disktop/releases) page (the repository is private,
+so this needs access to it), or build it from source. Both give one static file that runs
+on any x86_64 Linux machine.
+
+**Prebuilt binary:**
+
+```sh
+gh release download v0.3.0 -R veckia9x/disktop -p 'disktop-*.tar.gz*'
+sha256sum -c disktop-0.3.0-x86_64-linux-musl.tar.gz.sha256
+tar xzf disktop-0.3.0-x86_64-linux-musl.tar.gz
+sudo install -m 755 disktop /usr/local/bin/
+```
+
+then continue at step 4 below (the steps from 1 to 3 are for building from source).
 
 **1. Requirements** (build machine only): `git` and [rustup](https://rustup.rs). The
 repository pins the toolchain in `rust-toolchain.toml`, so rustup downloads the right
