@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- Licensed under CC BY-NC-SA 4.0 (`LICENSE`, summary in the README).
 - Built-in SMART temperature reader (`SG_IO`): smartmontools is no longer required.
   Power state is checked first, so sleeping HDDs stay asleep. ATA (SATA, SAT bridges),
   SCT status and SCSI LOG SENSE are supported.

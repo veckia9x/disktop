@@ -4,6 +4,7 @@ version = "0.3.0"
 edition = "2024"
 rust-version = "1.85"
 description = "TUI monitor for HDDs/SSDs: temperature, link speed and I/O (htop/nvtop style)"
+license-file = "LICENSE"
 publish = false
 
 [dependencies]

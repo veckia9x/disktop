@@ -1,5 +1,7 @@
 # disktop
 
+[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+
 TUI monitor for HDDs/SSDs, htop/nvtop style: per-disk temperature, interface/link
 speed (PCIe generation and width, SATA generation, USB mode and UAS/BOT) and I/O
 (throughput, IOPS, busy %, latency, queue depth), with braille graphs.
@@ -14,6 +16,7 @@ or glibc, so the same file runs on any x86_64 Linux distribution.
 > written with the help of an AI assistant (Claude, by Anthropic), under human direction
 > and testing on real hardware. Review it as you would any code you didn't write
 > yourself, especially the parts that send raw commands to disks (`src/native.rs`).
+> Test it in your environment before relying on it. Use at your own risk.
 
 ## Install
 
@@ -207,3 +210,33 @@ How it is put together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). History:
   real disks.
 - PCIe links that lower their speed dynamically to save power can be reported as
   degraded ("▼ max PCIe 4.0 x4") while idle.
+
+## License
+
+This project is licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International (CC BY-NC-SA 4.0)** license. See the full text in [`LICENSE`](LICENSE).
+
+In short:
+
+- **Non-commercial use allowed:** you may use, study, modify and redistribute the project for
+  non-commercial purposes.
+- **Credit required:** any copy, distribution or derivative work must keep the attribution to
+  the original author (`veckia9x`) and indicate whether changes were made.
+- **ShareAlike:** changes and derivative works must be distributed under this same license
+  (CC BY-NC-SA 4.0), keeping the non-commercial restriction.
+- **Commercial use:** not allowed without prior permission from the copyright holder.
+- **No warranty:** the software is provided as is.
+
+This is only an informational summary; if in doubt, the full license text in
+[`LICENSE`](LICENSE) prevails.
+
+The Rust libraries disktop is built with (`crossterm`, `serde_json`, `libc` and their
+dependencies) are under their own permissive licenses (MIT and/or Apache-2.0), which
+apply to that code.
+
+## AI-use notice
+
+This project (code, scripts, configuration and documentation) was created with the help of
+generative AI tools. Review the content carefully, test it in your environment and validate
+its behavior before using it in production or on critical systems. The authors are not
+liable for damages resulting from the use of this material.
